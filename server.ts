@@ -115,6 +115,9 @@ interface RoomState {
   stageIndex: number;
   loopCount: number;
   planetThemeIdx: number;
+  worldSize: number;
+  nextLaserAt: number;
+  nextThrowAt: number;
   hostId: string | null;
   clients: Map<string, ClientSession>;
   carvedSpots: CarvedSpot[];
@@ -158,6 +161,9 @@ function getOrCreateRoom(code: string): RoomState {
       stageIndex: 1,
       loopCount: 1,
       planetThemeIdx: 0,
+      worldSize: 1,
+      nextLaserAt: 0,
+      nextThrowAt: 0,
       hostId: null,
       clients: new Map(),
       carvedSpots: [],
@@ -312,6 +318,7 @@ async function startServer() {
           }
         }
         if (room.clients.size === 0) {
+          room.worldSize = [2, 5].includes(msg.worldSize) ? msg.worldSize : 1;
           room.carvedSpots = [];
           room.bosses = [];
           room.aiRacers = [];
@@ -363,6 +370,9 @@ async function startServer() {
           stageIndex: room.stageIndex,
           loopCount: room.loopCount,
           planetThemeIdx: room.planetThemeIdx,
+          worldSize: room.worldSize,
+          laserWait: Math.max(0, room.nextLaserAt - Date.now()),
+          throwWait: Math.max(0, room.nextThrowAt - Date.now()),
           players: serializeRoomPlayers(room),
           bosses: room.bosses,
           aiRacers: room.aiRacers,
@@ -442,12 +452,27 @@ async function startServer() {
       }
 
       if (type === 'player:action') {
+        let pilotIdx = currentSession.state.pilotIdx;
+        const now = Date.now();
+        if (msg.action === 'MELT' || msg.action === 'THROW') {
+          if (!Number.isInteger(msg.target) || msg.target < 0 || msg.target >= DEFAULT_SPAWNS.length) return;
+          if (msg.action === 'MELT') {
+            if (clientId !== room.hostId || now < room.nextLaserAt || msg.target === 0) return;
+            for (const client of room.clients.values()) if (client.state.pilotIdx === 0) return;
+            pilotIdx = 0;
+            room.nextLaserAt = now + 60000;
+          } else {
+            if (pilotIdx !== 1 || msg.target === 1 || now < room.nextThrowAt) return;
+            room.nextThrowAt = now + 5000;
+          }
+        } else if (msg.action !== 'SMASH' && msg.action !== 'SPECIAL') return;
         broadcastToRoom(
           room,
           {
             type: 'player:action',
             playerId: clientId,
-            pilotIdx: currentSession.state.pilotIdx,
+            pilotIdx,
+            target: msg.target,
             action: msg.action,
           },
           clientId
@@ -478,7 +503,7 @@ async function startServer() {
           }
           if (!duplicate) {
             const spot = { x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), r: +r.toFixed(2) };
-            if (room.carvedSpots.length < 1800) {
+            if (room.carvedSpots.length < 1800 * room.worldSize ** 2) {
               room.carvedSpots.push(spot);
             }
             added.push(spot);
@@ -566,6 +591,11 @@ async function startServer() {
       }
 
       if (type === 'stage:change') {
+        if (msg.fullRestart && [1, 2, 5].includes(msg.worldSize) && msg.worldSize !== room.worldSize) {
+          if (clientId !== room.hostId) return;
+          room.worldSize = msg.worldSize;
+          room.aiRacers = [];
+        }
         if (typeof msg.stageIndex === 'number') room.stageIndex = msg.stageIndex;
         if (typeof msg.loopCount === 'number') room.loopCount = msg.loopCount;
         if (typeof msg.planetThemeIdx === 'number') room.planetThemeIdx = msg.planetThemeIdx;
@@ -580,6 +610,7 @@ async function startServer() {
             stageIndex: room.stageIndex,
             loopCount: room.loopCount,
             planetThemeIdx: room.planetThemeIdx,
+            worldSize: room.worldSize,
             resetSnow: Boolean(msg.resetSnow),
             fullRestart: Boolean(msg.fullRestart),
           },

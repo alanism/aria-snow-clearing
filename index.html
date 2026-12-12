@@ -1163,6 +1163,72 @@ body.ui-hidden:not(.hud-hidden) #show-ui-pill:hover {
   text-shadow: 0 1px 4px #141630, 0 1px 12px #141630;
 }
 .select-goal strong, #start-current-code { color: #ffdc84; }
+.world-picker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 28px;
+  background: #1c203de8;
+  border: 1px solid #ffffff4a;
+  box-shadow: 0 4px 10px #16132c40;
+  font: 700 14px var(--font-cozy);
+  color: #fff;
+}
+.world-picker > span { padding: 0 8px 0 13px; }
+.world-picker button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  min-width: 68px;
+  color: #d9efff;
+  font: 800 16px var(--font-cozy);
+  border-radius: 22px;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+}
+.world-picker button::before {
+  content: '';
+  width: var(--globe);
+  height: var(--globe);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, white 0 17%, #a2efff 18% 42%, #48a4db 45% 66%, #51619b 68%);
+  box-shadow: 0 0 0 1px #20294d;
+}
+.world-picker button[aria-pressed="false"]:enabled:hover { background: #ffffff20; }
+.world-picker [aria-pressed="true"] { background: #ffdb79; color: #2a2040; }
+.world-picker button:disabled { cursor: default; }
+#throw-btn[hidden], #power-status[hidden] { display: none; }
+#throw-btn {
+  background: #214e6f;
+  color: #eeffff;
+  border-color: #a5ecff;
+  font-weight: 700;
+}
+#throw-btn:disabled { opacity: 0.78; }
+#power-status {
+  padding: 7px 14px;
+  font: 800 14px var(--font-cozy);
+  color: #2b2241;
+  background: #ffdf7d;
+  text-align: center;
+  border-radius: 18px;
+  border: 2px solid #2c2846;
+  box-shadow: 0 2px 0 #2c2846;
+}
+@media (max-width: 680px), (max-height: 620px) {
+  .world-picker { font-size: 12px; padding: 1px; gap: 0; }
+  .world-picker button { min-width: 50px; font-size: 14px; gap: 3px; }
+  .world-picker > span { padding: 0 6px; }
+}
+@media (max-height: 405px) and (min-aspect-ratio: 5/4) {
+  #char-select-overlay .select-top-stack, #char-select-overlay { gap: 5px; }
+  #char-select-overlay .pilot-portrait { width: 9vh; }
+  #char-select-overlay .select-goal { margin-top: 0; }
+}
 .select-tool {
   position: absolute;
   top: max(22px, env(safe-area-inset-top));
@@ -2445,6 +2511,16 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
     bottom: 14px;
     gap: 14px;
   }
+  #throw-btn {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    height: 54px;
+    width: 132px;
+    border-radius: 25px;
+    background: linear-gradient(#2e86a6, #164168);
+  }
+  #throw-btn .throw-icon { display: none; }
   .combat-trigger-btn {
     height: 94px;
     width: 106px;
@@ -2526,6 +2602,12 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
         <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#flake"/></svg>
       </h1>
       <p class="select-goal">Clear <strong>90%</strong> of the snow and beat the bosses!</p>
+      <div class="world-picker" role="group" aria-label="World diameter">
+        <span id="world-caption">World</span>
+        <button type="button" data-world="1" style="--globe:12px" aria-pressed="true">1×</button>
+        <button type="button" data-world="2" style="--globe:16px" aria-pressed="false">2×</button>
+        <button type="button" data-world="5" style="--globe:20px" aria-pressed="false">5×</button>
+      </div>
     </div>
     <button class="select-tool" id="mobile-sheet-trigger-btn" type="button" aria-label="How to play">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10c3 0 4 4 5 11 .5 4-2 5-5 2l-2-2H9l-2 2c-3 3-5.5 2-5-2C3 9 4 5 7 5Z"/><path d="M6 11h4m-2-2v4m7-1h.3M18 10h.3"/></svg>
@@ -2541,7 +2623,7 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
       <div class="pilot-cards-grid" role="group" aria-label="Choose your pilot"></div>
       <button class="deploy-btn" id="start-mission-btn" type="button">
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3Q4 1 6 2L18 9Q20 10 18 11L6 18Q4 19 4 17Z" fill="currentColor"/></svg>
-        <span>Play as <span id="play-name"></span></span>
+        <span><span id="play-action">Play as</span> <span id="play-name"></span></span>
         <kbd class="desktop-enter-hint">Enter</kbd>
       </button>
     </div>
@@ -2554,11 +2636,14 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
         </div>
         <div class="play-guide">
           <div><kbd><span class="desktop-only">WASD / ↑↓←→</span><span class="touch-only">Left stick</span></kbd>
-            <p>Drive through the snow to grow your snowball. Spend stars on a wider plow or more speed.</p></div>
+            <p>Plow snow to grow your snowball. Spend coins on speed or width upgrades.</p></div>
+          <div><kbd>★ Speed star</kbd><p>Drive through a gold star for 50% extra speed for 15 seconds.</p></div>
           <div><kbd><span class="desktop-only">Space / Click</span><span class="touch-only">Smash</span></kbd>
             <p>Smash the boss as it winds up. A bigger snowball hits harder!</p></div>
           <div><kbd><span class="desktop-only">E</span><span class="touch-only">Special</span></kbd>
             <p id="explainer-e"></p></div>
+          <div><kbd><span class="desktop-only">F · </span>Throw</kbd><p>Aria throws at the nearest rival, making them dizzy for 2 seconds. Ready again in 5 seconds.</p></div>
+          <div><kbd>Laser vision</kbd><p>Computer Alan can melt a rival’s snowball for 3 seconds, once a minute.</p></div>
         </div>
       </div>
     </div>
@@ -2640,6 +2725,7 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
         <div class="locked-enemy-hp-fill" id="locked-enemy-hp-fill"></div>
       </div>
     </div>
+    <div id="power-status" hidden></div>
   </header>
 
   <!-- TOP-RIGHT: ORGANIZED 2-ROW CONTROL PILLS & STAGE / FINISH RUN ACTIONS -->
@@ -2781,6 +2867,10 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
         <span id="ability-label">Special</span>
         <span class="desktop-only">·</span>
         <span class="combat-meta" id="ability-status-tag">145 DMG</span>
+      </button>
+      <button class="combat-trigger-btn" id="throw-btn" type="button" title="Throw a snowball at the nearest rival [F]" hidden>
+        <span class="combat-key">[F]</span><span class="throw-icon" aria-hidden="true">⚪</span>
+        <span>Throw</span><span class="combat-meta" id="throw-status">Ready</span>
       </button>
     </div>
   </footer>
@@ -4031,7 +4121,9 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
      * DOMAIN 3 (DEEP ALPINE SNOWPACK, ZERO-DESERT CORE & 4,500 SNOWFLAKES):
      * 135,000 THICK PILLOWY SNOW-PUFFS, 2.25M BERMS & 18 SNOW LANDMARKS
      ********************************************************************/
-    const PLANET_RADIUS = 18.5;
+    const BASE_RADIUS = 18.5;
+    let worldSize = 1, selectedSize = 1;
+    let PLANET_RADIUS = BASE_RADIUS;
     const TUFT_COUNT = 135000;
     const SNOW_NORMALIZATION = 15000 / TUFT_COUNT;
 
@@ -4172,9 +4264,13 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
       }
     `;
 
-    // Keep every simulation sample. Only the visible powder caps need geometry.
-    const SNOW_STRIDE = 4;
-    const capCount = Math.ceil(TUFT_COUNT / SNOW_STRIDE);
+    // Larger worlds draw all snow samples with six triangles apiece.
+    let snowStride = 4;
+    const largeTuft = new THREE.CircleGeometry(1, 6);
+    largeTuft.rotateX(-Math.PI / 2);
+    largeTuft.translate(0, 0.24, 0);
+    largeTuft.attributes.position.setY(0, 0.515);
+    largeTuft.computeVertexNormals();
     const tuftGeo = new THREE.SphereGeometry(0.38, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2);
     tuftGeo.scale(1.52, 0.78, 1.52);
     tuftGeo.translate(0, 0.22, 0);
@@ -4193,7 +4289,7 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
     });
     const snowTuftMat = snowShaderMat;
 
-    const snowInstancedMesh = new THREE.InstancedMesh(tuftGeo, snowShaderMat, capCount);
+    const snowInstancedMesh = new THREE.InstancedMesh(tuftGeo, snowShaderMat, TUFT_COUNT);
     const instanceNormals = new Float32Array(TUFT_COUNT * 3);
     const snowHeightArray = new Float32Array(TUFT_COUNT);
     const initialSnowHeights = new Float32Array(TUFT_COUNT);
@@ -4212,14 +4308,6 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
       const nx = Math.cos(theta) * radiusAtY;
       const nz = Math.sin(theta) * radiusAtY;
       const normal = tuftNormal.set(nx, y, nz).normalize();
-      if (i % SNOW_STRIDE === 0) {
-        _dummyObj.position.copy(normal).multiplyScalar(PLANET_RADIUS - 0.24);
-        _dummyObj.quaternion.setFromUnitVectors(_upAxis, normal);
-        _dummyObj.rotateY(Math.random() * Math.PI * 2);
-        _dummyObj.updateMatrix();
-        snowInstancedMesh.setMatrixAt(i / SNOW_STRIDE, _dummyObj.matrix);
-      }
-
       instanceNormals[i * 3]     = normal.x;
       instanceNormals[i * 3 + 1] = normal.y;
       instanceNormals[i * 3 + 2] = normal.z;
@@ -4233,10 +4321,28 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
       snowHeightArray[i]    = initialSnowHeights[i];
     }
 
-    const snowHeightAttr = new THREE.InstancedBufferAttribute(new Float32Array(capCount), 1);
-    snowHeightAttr.setUsage(THREE.DynamicDrawUsage);
-    tuftGeo.setAttribute('aSnowHeight', snowHeightAttr);
-    snowInstancedMesh.instanceMatrix.needsUpdate = true;
+    const snowHeightAttr = new THREE.InstancedBufferAttribute(new Float32Array(TUFT_COUNT / 4), 1);
+    const fullHeightAttr = new THREE.InstancedBufferAttribute(snowHeightArray, 1);
+    tuftGeo.setAttribute('aSnowHeight', snowHeightAttr.setUsage(THREE.DynamicDrawUsage));
+    largeTuft.setAttribute('aSnowHeight', fullHeightAttr.setUsage(THREE.DynamicDrawUsage));
+
+    function placeSnowCaps() {
+      snowStride = worldSize === 1 ? 4 : 1;
+      snowInstancedMesh.geometry = worldSize === 1 ? tuftGeo : largeTuft;
+      snowInstancedMesh.count = TUFT_COUNT / snowStride;
+      const width = worldSize === 1 ? 1 : worldSize * 0.145;
+      _dummyObj.scale.set(width, 1, width);
+      for (let i = 0; i < TUFT_COUNT; i += snowStride) {
+        tuftNormal.fromArray(instanceNormals, i * 3);
+        _dummyObj.position.copy(tuftNormal).multiplyScalar(PLANET_RADIUS - 0.24);
+        _dummyObj.quaternion.setFromUnitVectors(_upAxis, tuftNormal);
+        _dummyObj.rotateY(i * 2.4);
+        _dummyObj.updateMatrix();
+        snowInstancedMesh.setMatrixAt(i / snowStride, _dummyObj.matrix);
+      }
+      snowInstancedMesh.instanceMatrix.needsUpdate = true;
+    }
+    placeSnowCaps();
     planetGroup.add(snowInstancedMesh);
 
     let clearedTuftCount = 0;
@@ -4244,14 +4350,19 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
 
     function uploadSnowHeights() {
       if (!snowBufferDirty) return;
-      for (let i = 0; i < capCount; i++) {
-        snowHeightAttr.array[i] = snowHeightArray[i * SNOW_STRIDE];
+      if (snowStride === 1) {
+        fullHeightAttr.needsUpdate = true;
+      } else {
+        for (let i = 0; i < snowHeightAttr.count; i++) {
+          snowHeightAttr.array[i] = snowHeightArray[i * snowStride];
+        }
+        snowHeightAttr.needsUpdate = true;
       }
-      snowHeightAttr.needsUpdate = true;
       snowBufferDirty = false;
     }
 
     function resetAllPlanetSnow() {
+      resetPowers();
       for (let i = 0; i < TUFT_COUNT; i++) {
         snowHeightArray[i] = initialSnowHeights[i];
       }
@@ -4332,7 +4443,7 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
     function carveSnowAtWorldPos(worldPos, carveRadiusWorld, pushBerm = true, isNetworkCarve = false) {
       // Fix 3 Guard: If called during SELECT turntable preview (e.g. legacy 2.8 radius call),
       // NEVER carve a bare purple crater! Redirect to tiny 0.65 snow-footprint depression under the plow blade.
-      if (typeof matchState !== 'undefined' && matchState === 'SELECT') {
+      if (!isNetworkCarve && typeof matchState !== 'undefined' && matchState === 'SELECT') {
         return depressTurntableSnowFootprint(worldPos, 0.65);
       }
 
@@ -4407,8 +4518,8 @@ button:focus-visible { outline: 3px solid #5de5ff; outline-offset: 3px; }
       if (newlyCleared > 0 && !isNetworkCarve && typeof window.__queueMpSnowCarve === 'function') {
         window.__queueMpSnowCarve(wx, wy, wz, carveRadiusWorld);
       }
-      // Return density-normalized cleared count (15000 / 135000 = 1/9) so snowball mass & star coin economy scale smoothly
-      return newlyCleared > 0 ? Math.max(1, Math.round(newlyCleared * (15000 / TUFT_COUNT))) : 0;
+      // Preserve the reward per metre even when each sample covers more ground.
+      return newlyCleared > 0 ? Math.max(1, Math.round(newlyCleared * SNOW_NORMALIZATION * worldSize ** 2)) : 0;
     }
 
     function regrowSnowAtWorldPos(worldPos, regrowRadiusWorld) {
@@ -6060,8 +6171,12 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
     return;
   }
 
-  if (dizzyNode && dizzyNode.visible) {
-    dizzyNode.visible = false;
+  if (dizzyNode) {
+    dizzyNode.visible = matchState === 'PLAYING' && racer.dizzyUntil > performance.now();
+    if (dizzyNode.visible) {
+      dizzyNode.rotation.y += dt * 8;
+      dizzyNode.position.y = 0.87 + Math.sin(elapsed * 7) * 0.06;
+    }
   }
 
   // ------------------------------------------------------------------
@@ -9045,6 +9160,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
         bossKills: 0,
         totalDamageDealt: 0,
         hitsTaken: 0,
+        starUntil: 0, dizzyUntil: 0, nextThrowAt: 0, nextLaserAt: 0,
         dashAttackTimer: 0,
         dashCooldown: idx === 0 ? 0 : (3.5 + idx * 1.2),
         abilityActiveTimer: 0,
@@ -9859,6 +9975,260 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
         chip.classList.toggle('active', idx === currentPlanetIdx);
       });
     }
+    const worldButtons = document.querySelectorAll('[data-world]');
+    const throwBtn = document.getElementById('throw-btn');
+    const throwStatus = document.getElementById('throw-status');
+    const powerStatus = document.getElementById('power-status');
+
+    function updateWorldPicker() {
+      const locked = mpState.connected && !mpState.isHost;
+      if (locked) selectedSize = worldSize;
+      document.getElementById('world-caption').textContent = locked ? 'Host’s world' : 'World';
+      document.getElementById('play-action').textContent = hasMatchStartedOnce && selectedSize !== worldSize ? 'Restart as' : 'Play as';
+      for (const btn of worldButtons) {
+        btn.disabled = locked;
+        btn.setAttribute('aria-pressed', String(+btn.dataset.world === selectedSize));
+      }
+    }
+
+    for (const btn of worldButtons) btn.addEventListener('click', () => {
+      selectedSize = +btn.dataset.world;
+      updateWorldPicker();
+    });
+
+    function resizeWorld(size) {
+      if (![1, 2, 5].includes(size) || worldSize === size) return;
+      worldSize = selectedSize = size;
+      PLANET_RADIUS = BASE_RADIUS * size;
+      coreSphere.scale.setScalar((PLANET_RADIUS - 0.34) / (BASE_RADIUS - 0.34));
+      planetAtmoHaloMesh.scale.setScalar(size);
+      for (const anchor of snowyPlanetLandmarks.children) anchor.position.setLength(PLANET_RADIUS + 0.02);
+      snowflakeGeo.boundingSphere.radius = PLANET_RADIUS + SNOWFLAKE_MAX_OFFSET;
+      snowflakeMat.uniforms.uShell.value.x = PLANET_RADIUS + SNOWFLAKE_MIN_OFFSET;
+      placeSnowCaps();
+      mpState.pendingSnowSpots.length = 0;
+      camera.position.setLength(PLANET_RADIUS + 10);
+      _camCurrentLook.setLength(PLANET_RADIUS);
+      updateWorldPicker();
+    }
+
+    // Each driver has a personal set of pickups. Place one on every starting route.
+    const speedStars = [];
+    const starCanvas = document.createElement('canvas');
+    starCanvas.width = starCanvas.height = 128;
+    const starInk = starCanvas.getContext('2d');
+    const gold = starInk.createLinearGradient(0, 16, 0, 114);
+    gold.addColorStop(0, '#fffcb5');
+    gold.addColorStop(0.48, '#ffda27');
+    gold.addColorStop(1, '#ff801c');
+    starInk.lineJoin = 'round';
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI * i / 5, r = i % 2 ? 27 : 56;
+      starInk.lineTo(64 + Math.sin(a) * r, 67 - Math.cos(a) * r);
+    }
+    starInk.closePath();
+    starInk.strokeStyle = '#422441';
+    starInk.lineWidth = 14;
+    starInk.stroke();
+    starInk.strokeStyle = '#fff6c4';
+    starInk.lineWidth = 6;
+    starInk.stroke();
+    starInk.fillStyle = gold;
+    starInk.fill();
+    const starMat = new THREE.SpriteMaterial({map: new THREE.CanvasTexture(starCanvas), depthWrite: false});
+    const starRingGeo = new THREE.RingGeometry(0.86, 0.95, 24);
+    const starRingMat = new THREE.MeshBasicMaterial({color: 0xffaa14, side: THREE.DoubleSide});
+
+    function resetPickups() {
+      for (const star of speedStars) scene.remove(star.sprite, star.ring);
+      speedStars.length = 0;
+      const count = 10 * worldSize ** 2;
+      const normals = PILOT_CONFIGS.map(cfg => {
+        const n = cfg.spawnNormal.clone().normalize();
+        const ahead = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize();
+        return n.multiplyScalar(PLANET_RADIUS).addScaledVector(ahead, 7.5).normalize();
+      });
+      for (let i = 0; i < count; i++) {
+        const n = new THREE.Vector3().setFromSphericalCoords(1, Math.acos(1 - 2 * (i + 0.5) / count), i * 2.4);
+        if (!PILOT_CONFIGS.some(cfg => cfg.spawnNormal.dot(n) > Math.cos(6 / PLANET_RADIUS))) normals.push(n);
+      }
+      for (const normal of normals) {
+        const sprite = new THREE.Sprite(starMat);
+        const ring = new THREE.Mesh(starRingGeo, starRingMat);
+        ring.position.copy(normal).multiplyScalar(PLANET_RADIUS + 0.62);
+        ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+        ring.visible = sprite.visible = false;
+        scene.add(sprite, ring);
+        speedStars.push({sprite, ring, normal, readyAt: 0});
+      }
+    }
+
+    function updatePickups(now, player) {
+      const reach = Math.cos(1.8 / PLANET_RADIUS);
+      const visible = Math.cos(25 / PLANET_RADIUS);
+      for (const star of speedStars) {
+        const dot = player.normal.dot(star.normal);
+        const nearby = matchState === 'PLAYING' && dot > visible && now >= star.readyAt;
+        star.sprite.visible = star.ring.visible = nearby;
+        if (!nearby) continue;
+        const bob = Math.sin(now * 0.004 + star.normal.x * 5);
+        star.sprite.position.copy(star.normal).multiplyScalar(PLANET_RADIUS + 1.62 + bob * 0.16);
+        star.sprite.scale.setScalar(1.72 + bob * 0.09);
+        if (dot < reach || player.dizzyUntil > now) continue;
+        star.sprite.visible = star.ring.visible = false;
+        star.readyAt = now + 35000;
+        player.starUntil = now + 15000;
+        audio.playStarChime();
+        spawnMangaPopup(star.sprite.position, '★ SPEED UP!', 'manga-pop--upgrade');
+        spawnSnowBurstParticles(star.sprite.position, star.normal, 12);
+      }
+    }
+
+    const laser = {target: null, until: 0, last: 0, loss: 0};
+    const shot = {target: null, start: new THREE.Vector3(), time: 0};
+    const snowShot = new THREE.Mesh(new THREE.SphereGeometry(0.39, 12, 8), powderFrostMat);
+    addCartoonOutline(snowShot, 0.045);
+    const rayGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
+    const rayCore = new THREE.InstancedMesh(rayGeo, new THREE.MeshBasicMaterial({color: 0xfff2bf}), 40);
+    const rayGlow = new THREE.InstancedMesh(rayGeo, new THREE.MeshBasicMaterial({
+      color: 0xff174b, transparent: true, opacity: 0.75, depthWrite: false
+    }), 40);
+    scene.add(snowShot, rayCore, rayGlow);
+    const rayStart = new THREE.Vector3(), rayEnd = new THREE.Vector3();
+    const aPoint = new THREE.Vector3(), bPoint = new THREE.Vector3(), rayAxis = new THREE.Vector3();
+
+    function resetPowers() {
+      resetPickups();
+      shot.target = laser.target = null;
+      rayCore.visible = rayGlow.visible = snowShot.visible = false;
+      powerStatus.hidden = true;
+      for (const r of racersList) r.starUntil = r.dizzyUntil = 0;
+    }
+
+    function nearestRival(source, humanOnly = false) {
+      let nearest = null, best = -2;
+      for (const r of racersList) {
+        if (r === source || (humanOnly && !r.isPlayer && !r.isRemotePlayer)) continue;
+        const dot = source.normal.dot(r.normal);
+        if (dot > best) { nearest = r; best = dot; }
+      }
+      return nearest;
+    }
+
+    function throwSnowball(aria) {
+      const now = performance.now();
+      if (matchState !== 'PLAYING' || aria.id !== 1 || aria.dizzyUntil > now ||
+          aria.nextThrowAt > now || aria.knockbackState !== 'NONE') return;
+      const target = nearestRival(aria);
+      launchPower('THROW', target, now);
+      mpSendPlayerAction('THROW', target.id);
+    }
+
+    function launchPower(action, target, now) {
+      if (!target || matchState !== 'PLAYING') return;
+      const [alan, aria] = racersList;
+      if (action === 'THROW' && target !== aria) {
+        aria.nextThrowAt = now + 5000;
+        shot.target = target;
+        shot.time = now;
+        aria.headGroup.getWorldPosition(shot.start);
+        if (aria.isPlayer) audio.playSnowballSlam(0.65);
+      }
+      if (action === 'MELT' && target !== alan && !alan.isPlayer && !alan.isRemotePlayer) {
+        alan.nextLaserAt = now + 60000;
+        laser.target = target;
+        laser.until = now + 3000;
+        laser.last = now;
+        laser.loss = target.snowballRadius * 0.5;
+      }
+    }
+
+    // Follow the sphere between moving endpoints so distant shots clear the horizon.
+    function arcPoint(out, start, end, t, lift) {
+      out.lerpVectors(start, end, t);
+      if (out.lengthSq() < 0.01) out.copy(_upAxis);
+      return out.setLength(THREE.MathUtils.lerp(start.length(), end.length(), t) + 4 * t * (1 - t) * lift);
+    }
+
+    function drawLaser(alan, target) {
+      target.snowballAnchor.getWorldPosition(rayEnd);
+      let i = 0;
+      for (const eye of alan.eyes) {
+        eye.getWorldPosition(rayStart);
+        aPoint.copy(rayStart);
+        for (let segment = 1; segment <= 20; segment++, i++) {
+          arcPoint(bPoint, rayStart, rayEnd, segment / 20, 0.6);
+          rayAxis.subVectors(bPoint, aPoint);
+          const length = rayAxis.length();
+          _dummyObj.position.lerpVectors(aPoint, bPoint, 0.5);
+          _dummyObj.quaternion.setFromUnitVectors(_upAxis, rayAxis.normalize());
+          _dummyObj.scale.set(0.046, length + 0.01, 0.046);
+          _dummyObj.updateMatrix();
+          rayCore.setMatrixAt(i, _dummyObj.matrix);
+          _dummyObj.scale.set(0.105, length + 0.01, 0.105);
+          _dummyObj.updateMatrix();
+          rayGlow.setMatrixAt(i, _dummyObj.matrix);
+          aPoint.copy(bPoint);
+        }
+      }
+      rayCore.instanceMatrix.needsUpdate = rayGlow.instanceMatrix.needsUpdate = true;
+    }
+
+    function updatePowers(now) {
+      const playing = matchState === 'PLAYING';
+      const alan = racersList[0];
+      updatePickups(now, racersList[activeRacerIdx]);
+      const computerAlan = !alan.isPlayer && !alan.isRemotePlayer;
+      if (!computerAlan) laser.target = null;
+      if (playing && computerAlan && (!mpState.connected || mpState.isHost) &&
+          alan.knockbackState === 'NONE' && alan.dizzyUntil <= now && now >= alan.nextLaserAt) {
+        const target = nearestRival(alan, true);
+        launchPower('MELT', target, now);
+        mpSendPlayerAction('MELT', target.id);
+      }
+      if (laser.target) {
+        const target = laser.target;
+        const delta = Math.min(now, laser.until) - laser.last;
+        if (target.isPlayer || (!target.isRemotePlayer && mpState.isHost)) {
+          target.snowballRadius = Math.max(0.65, target.snowballRadius - laser.loss * delta / 3000);
+        }
+        laser.last = now;
+        if (now >= laser.until) laser.target = null;
+        else if (playing) drawLaser(alan, target);
+      }
+      rayCore.visible = rayGlow.visible = playing && !!laser.target;
+      if (shot.target) {
+        const target = shot.target;
+        target.headGroup.getWorldPosition(rayEnd);
+        const t = Math.min(1, (now - shot.time) / 650);
+        arcPoint(snowShot.position, shot.start, rayEnd, t, 3);
+        if (t === 1) {
+          shot.target = null;
+          target.dizzyUntil = now + 2000;
+          target.speed = 0;
+          if (playing) {
+            spawnSnowBurstParticles(rayEnd, target.normal, 18, 5);
+            if (!target.isRemotePlayer) spawnMangaPopup(rayEnd, target.name + ' is dizzy!', 'manga-pop--counter');
+          }
+        }
+      }
+      snowShot.visible = playing && !!shot.target;
+    }
+
+    function updatePowerHud(now) {
+      const player = racersList[activeRacerIdx];
+      const effects = [];
+      if (player.starUntil > now) effects.push('★ Speed ' + Math.ceil((player.starUntil - now) / 1000) + 's');
+      if (player.dizzyUntil > now) effects.push('Dizzy ' + Math.ceil((player.dizzyUntil - now) / 1000) + 's');
+      if (laser.target === player) effects.push('Alan’s laser ' + Math.ceil((laser.until - now) / 1000) + 's');
+      powerStatus.hidden = !effects.length;
+      powerStatus.textContent = effects.join(' · ');
+      if (player.id === 1) {
+        const wait = Math.max(player.nextThrowAt, player.dizzyUntil) - now;
+        throwBtn.disabled = wait > 0;
+        throwStatus.textContent = wait > 0 ? (wait / 1000).toFixed(1) + 's' : nearestRival(player).name;
+      }
+    }
 
     function selectPilot(pilotIdx, fromServer = false) {
       selectedPilotIdx = ((pilotIdx % PILOT_CONFIGS.length) + PILOT_CONFIGS.length) % PILOT_CONFIGS.length;
@@ -9913,6 +10283,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
       if (explainerEEl) explainerEEl.textContent = cfg.explainerE;
       if (abilityIconEl) abilityIconEl.textContent = cfg.abilityIcon;
       if (abilityLabelEl) abilityLabelEl.textContent = cfg.abilityName;
+      throwBtn.hidden = activeRacerIdx !== 1;
 
       document.querySelectorAll('.pilot-select-card').forEach((card, idx) => {
         card.classList.toggle('selected', idx === activeRacerIdx);
@@ -9940,9 +10311,16 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
       if (charSelectOverlayEl) charSelectOverlayEl.classList.add('hidden');
       document.body.classList.remove('hud-hidden');
 
+      if (selectedSize !== worldSize && (!mpState.connected || mpState.isHost)) {
+        resizeWorld(selectedSize);
+        hasMatchStartedOnce = true;
+        restartFullRun();
+        return;
+      }
       if (!hasMatchStartedOnce) {
         hasMatchStartedOnce = true;
         coins = 120;
+        racersList[0].nextLaserAt = Math.max(racersList[0].nextLaserAt, performance.now() + 8000);
         if (!mpState.connected || mpState.players.length <= 1) {
           resetAllPlanetSnow();
         }
@@ -10081,7 +10459,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
     }
 
     function triggerUniversalSmash(racer, fromNetwork = false) {
-      if (!racer || (!fromNetwork && (racer.dashCooldown > 0 || racer.knockbackState !== 'NONE'))) return;
+      if (!racer || (!fromNetwork && (racer.dizzyUntil > performance.now() || racer.dashCooldown > 0 || racer.knockbackState !== 'NONE'))) return;
       if (matchState !== 'PLAYING') return;
 
       racer.dashAttackTimer = 0.42;
@@ -10136,7 +10514,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
     }
 
     function triggerPilotSpecial(racer, fromNetwork = false) {
-      if (!racer || (!fromNetwork && (racer.abilityCooldown > 0 || racer.knockbackState !== 'NONE'))) return;
+      if (!racer || (!fromNetwork && (racer.dizzyUntil > performance.now() || racer.abilityCooldown > 0 || racer.knockbackState !== 'NONE'))) return;
       if (matchState !== 'PLAYING') return;
 
       racer.abilityActiveTimer = 3.8;
@@ -10290,6 +10668,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
       stageIndex = 1;
       loopCount = 1;
       coins = 120;
+      racersList[0].nextLaserAt = Math.max(racersList[0].nextLaserAt, performance.now() + 8000);
       stageClearedToastShown = false;
       if (celebrationBannerEl) celebrationBannerEl.classList.remove('visible');
       if (runSummaryModalEl) runSummaryModalEl.classList.remove('visible');
@@ -10342,6 +10721,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
     }
 
     function updateRacers(dt, rawDt, elapsed) {
+      const now = performance.now();
       let maxScore = -1;
       let maxBallTie = -1;
       let leaderIdx = 0;
@@ -10415,6 +10795,16 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
           updateCharacterAnimationSystem(racer, i, dt, rawDt, elapsed);
           syncEntityTransformOnSphere(racer.group, racer.normal, racer.forward, 0.0);
           if (racer.isPlayer) syncCameraTangentBasis(racer.normal);
+          continue;
+        }
+
+        if (racer.dizzyUntil > now) {
+          racer.speed = 0;
+          racer.isPlowingSnow = false;
+          if (racer.isPlayer) audio.updatePlowNoise(0, false);
+          syncEntityTransformOnSphere(racer.group, racer.normal, racer.forward);
+          updateCharacterAnimationSystem(racer, i, dt, rawDt, elapsed);
+          animatePilot(racer, dt, elapsed);
           continue;
         }
 
@@ -10569,7 +10959,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
           // Trigger Universal Smash or Pilot Special when near a boss or plowing dense snow
           for (let e = 0; e < enemiesList.length; e++) {
             const en = enemiesList[e];
-            if (en.alive && en.normal.dot(racer.normal) > 0.955) {
+            if (en.alive && en.normal.dot(racer.normal) > Math.cos(Math.acos(0.955) / worldSize)) {
               if (racer.dashCooldown <= 0) triggerUniversalSmash(racer);
               if (racer.abilityCooldown <= 0) triggerPilotSpecial(racer);
               break;
@@ -10583,7 +10973,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
         // Compute Target Speed (with 10% Dash & Special Ability Speed Boosts)
         const boostMul = (racer.abilityActiveTimer > 0 ? 1.10 : 1.0) + (racer.dashAttackTimer > 0 ? 0.10 : 0.0);
         const activeThrottle = (racer.dashAttackTimer > 0 || racer.abilityActiveTimer > 0) ? Math.max(0.85, throttle) : throttle;
-        const targetSpeed = Math.max(0, activeThrottle) * racer.baseSpeed * boostMul;
+        const targetSpeed = Math.max(0, activeThrottle) * racer.baseSpeed * boostMul * (racer.starUntil > now ? 1.5 : 1);
         racer.speed = THREE.MathUtils.lerp(racer.speed, targetSpeed, Math.min(1.0, dt * 10.0));
 
         // Advance along Great Circle on the Sphere
@@ -10746,7 +11136,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
           }
 
           // Enter WINDUP when in range of the player and attack cooldown is ready
-          if (enemy.attackCooldown <= 0 && distDot > 0.85) {
+          if (enemy.attackCooldown <= 0 && distDot > Math.cos(Math.acos(0.85) / worldSize)) {
             enemy.state = 'WINDUP';
             enemy.stateTimer = 1.15;
             audio.playEnemyTelegraph();
@@ -10903,6 +11293,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
     }
 
     function updateHudAndLeaderboard() {
+      updatePowerHud(performance.now());
       const player = racersList[activeRacerIdx];
       if (!player) return;
 
@@ -10993,8 +11384,8 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
       const stageReady = isStageClearReady();
       if (progressTextEl) {
         progressTextEl.textContent = snowPct < REQUIRED_SNOW_CLEAR_PCT
-          ? `Snow ${snowPct}% / ${REQUIRED_SNOW_CLEAR_PCT}%`
-          : `Snow ${snowPct}% ✓`;
+          ? `${worldSize > 1 ? worldSize + "× · " : ""}Snow ${snowPct}% / ${REQUIRED_SNOW_CLEAR_PCT}%`
+          : `${worldSize > 1 ? worldSize + "× · " : ""}Snow ${snowPct}% ✓`;
       }
       if (progressFillEl) progressFillEl.style.width = `${Math.min(100, Math.round((snowPct / REQUIRED_SNOW_CLEAR_PCT) * 100))}%`;
       if (bossBadgeEl) bossBadgeEl.textContent = `Bosses: ${stageBossKilled}/${stageBossTotal}`;
@@ -11103,7 +11494,8 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
         if (_screenProj.visible) {
           r.friendTagEl.style.opacity = '1';
           r.friendTagEl.style.transform = `translate3d(${_screenProj.x}px, ${_screenProj.y}px, 0) translate(-50%, -100%)`;
-          r.friendTagEl.textContent = `${r.icon} ${r.remoteName || 'Friend'} · ⚪${r.snowballRadius.toFixed(1)}m`;
+          const status = r.dizzyUntil > performance.now() ? 'Dizzy' : `⚪${r.snowballRadius.toFixed(1)}m`;
+          r.friendTagEl.textContent = `${r.icon} ${r.remoteName || 'Friend'} · ${status}`;
         } else {
           r.friendTagEl.style.opacity = '0';
         }
@@ -11168,6 +11560,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
     }
 
     function openStartScreenOverlay() {
+      updateWorldPicker();
       audio.init();
       if (runSummaryModalEl) runSummaryModalEl.classList.remove('visible');
       const mpModalDom = document.getElementById('mp-modal');
@@ -11369,6 +11762,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
     }
     bindAction(dashAttackBtnEl, triggerUniversalSmash);
     bindAction(abilityBtnEl, triggerPilotSpecial);
+    bindAction(throwBtn, throwSnowball);
     if (bannerLaunchBtnEl) bannerLaunchBtnEl.addEventListener('click', () => advanceToNextStage());
     const bannerFinishBtnEl = document.getElementById('banner-finish-btn');
     if (bannerFinishBtnEl) bannerFinishBtnEl.addEventListener('click', () => openRunSummaryModal());
@@ -11529,7 +11923,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
         return;
       }
       if ((code === 'Enter' || code === 'Space') && e.target.matches?.('button:focus-visible') &&
-          !e.target.matches('.pilot-select-card[aria-pressed="true"]')) return;
+          !e.target.matches('.pilot-select-card[aria-pressed="true"], [data-world][aria-pressed="true"]')) return;
 
       if (code === 'KeyW' || code === 'ArrowUp' || key === 'w' || key === 'arrowup') {
         if (matchState === 'PLAYING') e.preventDefault();
@@ -11571,6 +11965,8 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
         else triggerUniversalSmash(racersList[activeRacerIdx]);
       } else if (code === 'KeyE') {
         triggerPilotSpecial(racersList[activeRacerIdx]);
+      } else if (code === 'KeyF' && !e.repeat) {
+        throwSnowball(racersList[activeRacerIdx]);
       } else if (code === 'Digit1') {
         upgradePlayerRig();
       } else if (code === 'Digit2') {
@@ -11743,10 +12139,10 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
       });
     }
 
-    function mpSendPlayerAction(action) {
+    function mpSendPlayerAction(action, target) {
       mpSend({
         type: 'player:action',
-        action
+        action, target
       });
     }
 
@@ -11767,12 +12163,14 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
         loopCount: lCnt,
         planetThemeIdx: themeIdx,
         resetSnow,
+        worldSize,
         fullRestart
       });
     }
 
     function updateMpTopPillAndRoster() {
       const pCount = Math.max(1, mpState.players.length);
+      updateWorldPicker();
       if (mpLiveDotEl) {
         mpLiveDotEl.classList.toggle('offline', !mpState.connected);
       }
@@ -11900,6 +12298,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
       mpSend({
         type: 'room:join',
         roomCode: cleanCode,
+        worldSize,
         playerName: mpState.playerName,
         preferredPilotIdx: activeRacerIdx,
         normal: player ? [player.normal.x, player.normal.y, player.normal.z] : undefined,
@@ -11945,6 +12344,12 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
           mpState.hostId = msg.hostId;
           mpState.isHost = (msg.hostId === msg.clientId);
           mpState.players = Array.isArray(msg.players) ? msg.players : [];
+          if (msg.worldSize && msg.worldSize !== worldSize) {
+            resizeWorld(msg.worldSize);
+            resetAllPlanetSnow();
+          }
+          racersList[0].nextLaserAt = Math.max(racersList[0].nextLaserAt, performance.now() + (msg.laserWait || 0));
+          racersList[1].nextThrowAt = performance.now() + (msg.throwWait || 0);
 
           if (typeof msg.stageIndex === 'number' && typeof msg.loopCount === 'number') {
             if (msg.stageIndex !== stageIndex || msg.loopCount !== loopCount) {
@@ -12043,6 +12448,10 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
         }
 
         if (msg.type === 'player:action') {
+          if (msg.action === 'THROW' || msg.action === 'MELT') {
+            launchPower(msg.action, racersList[msg.target], performance.now());
+            return;
+          }
           const r = racersList[msg.pilotIdx];
           if (!r || r.isPlayer) return;
           if (msg.action === 'SMASH') {
@@ -12095,7 +12504,10 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
 
         if (msg.type === 'stage:changed') {
           if (msg.fullRestart) {
+            const selecting = matchState === 'SELECT';
+            resizeWorld(msg.worldSize);
             restartFullRun(true);
+            if (selecting) matchState = 'SELECT';
           } else if (msg.resetSnow) {
             stageIndex = msg.stageIndex || stageIndex;
             loopCount = msg.loopCount || loopCount;
@@ -12409,6 +12821,8 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
       });
     }
     // Initialize Pilot 0 & Stage 1 Bosses after mpState is initialized
+    resetPowers();
+    updateWorldPicker();
     selectPilot(0);
     spawnStageBosses(1, 1);
 
@@ -12468,6 +12882,7 @@ function updateCharacterAnimationSystem(racer, idx, dt, rawDt, elapsed) {
       updateDriftingSnowflakes(totalElapsed);
       updateRacers(dt, rawDt, totalElapsed);
       updateEnemies(dt, totalElapsed);
+      updatePowers(performance.now());
       updateParticlePool(dt);
       updateCamera(dt, totalElapsed);
       updatePlanetVisibility();
