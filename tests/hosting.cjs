@@ -12,6 +12,7 @@ test('Hosting uploads only the game build to ariasnow', () => {
   assert.equal(hosting.public, 'dist');
   assert.equal(JSON.parse(readFileSync('.firebaserc', 'utf8')).projects.default, 'uncommoncore');
   const html = readFileSync('dist/index.html', 'utf8');
+  assert.ok(html.includes('rel="icon" href="data:image/svg+xml,'), 'Self-contained tab icon missing');
   assert.match(html, /ariasnow\.web\.app/);
   assert.match(html, /wss:\/\/aria-snow-clearing-[\w.-]+\.run\.app/);
 });
